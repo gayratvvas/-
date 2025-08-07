@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Калькулятор для магазина</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for the Inter font and overall look */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f0f0; /* Light grey background */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 1rem; /* Add some padding for smaller screens */
+            box-sizing: border-box;
+        }
+        .calculator-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.75rem; /* Gap between buttons */
+        }
+        .calculator-button {
+            padding: 1.5rem; /* Larger padding for better touch targets */
+            font-size: 1.5rem;
+            border-radius: 0.75rem; /* Rounded corners */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); /* Subtle shadow */
+        }
+        .calculator-button:active {
+            transform: scale(0.98); /* Slight press effect */
+        }
+        /* Specific button colors */
+        .btn-number {
+            background-color: #ffffff; /* White for numbers */
+            color: #333333;
+        }
+        .btn-operator {
+            background-color: #ff69b4; /* Pink for operators */
+            color: #ffffff;
+        }
+        .btn-equals {
+            background-color: #ff0000; /* Red for equals */
+            color: #ffffff;
+            grid-column: span 2; /* Span two columns */
+        }
+        .btn-clear, .btn-delete {
+            background-color: #ff69b4; /* Pink for clear/delete */
+            color: #ffffff;
+        }
+        .calculator-display {
+            background-color: #333333;
+            color: #ffffff;
+            font-size: 2.5rem;
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            text-align: right;
+            margin-bottom: 1rem;
+            word-wrap: break-word; /* Allow long numbers to wrap */
+            overflow: hidden; /* Hide overflow if text is too long */
+            min-height: 4rem; /* Ensure minimum height */
+            display: flex;
+            align-items: flex-end; /* Align text to the bottom */
+            justify-content: flex-end;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 640px) {
+            .calculator-button {
+                padding: 1rem; /* Smaller padding on small screens */
+                font-size: 1.25rem;
+            }
+            .calculator-display {
+                font-size: 2rem;
+                padding: 1rem;
+            }
+            .calculator-container {
+                width: 100%; /* Full width on small screens */
+                max-width: 350px; /* Max width for phones */
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator-container bg-gray-100 p-6 rounded-xl shadow-lg w-full max-w-md">
+        <!-- Calculator Display -->
+        <div id="display" class="calculator-display">0</div>
+
+        <!-- Calculator Buttons Grid -->
+        <div class="calculator-grid">
+            <button class="calculator-button btn-clear col-span-2" data-action="clear">C</button>
+            <button class="calculator-button btn-delete" data-action="delete">DEL</button>
+            <button class="calculator-button btn-operator" data-action="divide">/</button>
+
+            <button class="calculator-button btn-number" data-value="7">7</button>
+            <button class="calculator-button btn-number" data-value="8">8</button>
+            <button class="calculator-button btn-number" data-value="9">9</button>
+            <button class="calculator-button btn-operator" data-action="multiply">*</button>
+
+            <button class="calculator-button btn-number" data-value="4">4</button>
+            <button class="calculator-button btn-number" data-value="5">5</button>
+            <button class="calculator-button btn-number" data-value="6">6</button>
+            <button class="calculator-button btn-operator" data-action="subtract">-</button>
+
+            <button class="calculator-button btn-number" data-value="1">1</button>
+            <button class="calculator-button btn-number" data-value="2">2</button>
+            <button class="calculator-button btn-number" data-value="3">3</button>
+            <button class="calculator-button btn-operator" data-action="add">+</button>
+
+            <button class="calculator-button btn-number col-span-2" data-value="0">0</button>
+            <button class="calculator-button btn-number" data-value=".">.</button>
+            <button class="calculator-button btn-equals" data-action="calculate">=</button>
+        </div>
+    </div>
+
+    <script>
+        const display = document.getElementById('display');
+        const buttons = document.querySelectorAll('.calculator-button');
+
+        let currentInput = '0';
+        let previousInput = '';
+        let operator = null;
+        let waitingForNewInput = false;
+
+        // Function to update the display
+        function updateDisplay() {
+            display.textContent = currentInput;
+        }
+
+        // Function to handle number clicks
+        function handleNumber(value) {
+            if (waitingForNewInput) {
+                currentInput = value;
+                waitingForNewInput = false;
+            } else {
+                if (currentInput === '0' && value !== '.') {
+                    currentInput = value;
+                } else if (value === '.' && currentInput.includes('.')) {
+                    // Do nothing if decimal already exists
+                } else {
+                    currentInput += value;
+                }
+            }
+            updateDisplay();
+        }
+
+        // Function to handle operator clicks
+        function handleOperator(action) {
+            if (operator && !waitingForNewInput) {
+                calculate();
+            }
+            previousInput = currentInput;
+            operator = action;
+            waitingForNewInput = true;
+        }
+
+        // Function to perform calculations
+        function calculate() {
+            let result;
+            const prev = parseFloat(previousInput);
+            const current = parseFloat(currentInput);
+
+            if (isNaN(prev) || isNaN(current)) {
+                currentInput = 'Ошибка';
+                updateDisplay();
+                return;
+            }
+
+            switch (operator) {
+                case 'add':
+                    result = prev + current;
+                    break;
+                case 'subtract':
+                    result = prev - current;
+                    break;
+                case 'multiply':
+                    result = prev * current;
+                    break;
+                case 'divide':
+                    if (current === 0) {
+                        currentInput = 'Деление на 0';
+                        updateDisplay();
+                        return;
+                    }
+                    result = prev / current;
+                    break;
+                default:
+                    return;
+            }
+
+            currentInput = result.toString();
+            operator = null;
+            waitingForNewInput = true;
+            updateDisplay();
+        }
+
+        // Function to clear the calculator
+        function clearCalculator() {
+            currentInput = '0';
+            previousInput = '';
+            operator = null;
+            waitingForNewInput = false;
+            updateDisplay();
+        }
+
+        // Function to handle backspace/delete
+        function deleteLastChar() {
+            if (currentInput === 'Ошибка' || currentInput === 'Деление на 0') {
+                clearCalculator();
+                return;
+            }
+            currentInput = currentInput.slice(0, -1);
+            if (currentInput === '') {
+                currentInput = '0';
+            }
+            updateDisplay();
+        }
+
+        // Event listener for all buttons
+        buttons.forEach(button => {
+            button.addEventListener('click', () => {
+                const value = button.dataset.value;
+                const action = button.dataset.action;
+
+                if (value) { // Number or decimal point
+                    handleNumber(value);
+                } else if (action) { // Operator or special action
+                    if (action === 'clear') {
+                        clearCalculator();
+                    } else if (action === 'delete') {
+                        deleteLastChar();
+                    } else if (action === 'calculate') {
+                        calculate();
+                    } else { // Operators: +, -, *, /
+                        handleOperator(action);
+                    }
+                }
+            });
+        });
+
+        // Initialize display
+        updateDisplay();
+    </script>
+</body>
+</html>
